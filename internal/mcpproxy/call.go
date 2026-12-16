@@ -64,7 +64,7 @@ func OpenClientSession(ctx context.Context, srv config.MCPServer, onProgress Pro
 	if onProgress != nil {
 		options = &mcp.ClientOptions{ProgressNotificationHandler: client.handleProgress}
 	}
-	session, cancel, err := connect(ctx, srv, mcpConnectTimeout, options)
+	session, cancel, err := connect(ctx, srv, serverTimeout(srv, mcpConnectTimeout), options)
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +124,7 @@ func (c *ClientSession) ListTools(ctx context.Context) ([]*mcp.Tool, error) {
 	if c == nil || c.session == nil {
 		return nil, fmt.Errorf("upstream mcp session is not connected")
 	}
-	listCtx, cancel := context.WithTimeout(ctx, mcpListTimeout)
+	listCtx, cancel := context.WithTimeout(ctx, serverTimeout(c.srv, mcpListTimeout))
 	defer cancel()
 	listed, err := c.session.ListTools(listCtx, nil)
 	if err != nil {
@@ -144,7 +144,7 @@ func (c *ClientSession) CallTool(ctx context.Context, toolName string, arguments
 	if arguments == nil {
 		arguments = map[string]any{}
 	}
-	callCtx, cancel := context.WithTimeout(ctx, mcpCallTimeout)
+	callCtx, cancel := context.WithTimeout(ctx, serverTimeout(c.srv, mcpCallTimeout))
 	defer cancel()
 	started := time.Now()
 	progressToken := ""
@@ -259,6 +259,14 @@ func ListTools(ctx context.Context, srv config.MCPServer) ([]*mcp.Tool, error) {
 	}
 	defer client.Close()
 	return client.ListTools(ctx)
+}
+
+// serverTimeout returns the per-server timeout override in seconds, or fallback when unset.
+func serverTimeout(srv config.MCPServer, fallback time.Duration) time.Duration {
+	if srv.TimeoutSec > 0 {
+		return time.Duration(srv.TimeoutSec) * time.Second
+	}
+	return fallback
 }
 
 func connect(ctx context.Context, srv config.MCPServer, timeout time.Duration, options *mcp.ClientOptions) (*mcp.ClientSession, context.CancelFunc, error) {

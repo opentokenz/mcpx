@@ -174,6 +174,7 @@ type MCPServer struct {
 	Command     string            `json:"command"`
 	Args        []string          `json:"args"`
 	Env         map[string]string `json:"env"`
+	TimeoutSec  int               `json:"timeout_sec,omitempty"`
 }
 
 // DefaultConfig returns built-in defaults per PRD.

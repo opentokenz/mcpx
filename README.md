@@ -317,6 +317,8 @@ security:
 }
 ```
 
+`timeout_sec` 可选，单位为秒，覆盖该 Server 的连接握手、`tools/list` 与 `tools/call` 超时（默认分别为 30s、30s、120s）；长耗时工具可设为如 `"timeout_sec": 600`。
+
 ### Skill 发现
 
 默认扫描 `~/.mcpx/skills`、`~/.agents/skills`、`~/.codex/skills`、
